@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--cyan:#00f5ff;--blue:#4d79ff;--pink:#ff2d87;--green:#39ff14;--purple:#bf5fff;
+--glass:rgba(255,255,255,0.04);--glass-border:rgba(255,255,255,0.10);
+--glass-hover:rgba(255,255,255,0.08);
+}
+body{
+background:#050510;color:#e0e8ff;font-family:'Inter',sans-serif;
+min-height:100vh;overflow-x:hidden;cursor:none;
+}
+#cursor{position:fixed;width:12px;height:12px;border-radius:50%;background:var(--cyan);
+pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
+box-shadow:0 0 20px var(--cyan),0 0 40px rgba(0,245,255,0.4);
+transition:transform .1s;}
+#cursor-trail{position:fixed;width:30px;height:30px;border-radius:50%;
+border:1px solid rgba(0,245,255,0.4);pointer-events:none;z-index:9998;
+transform:translate(-50%,-50%);transition:all .2s ease;}
+
+.bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+.orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.35;animation:float 20s ease-in-out infinite;pointer-events:none;}
+.orb1{width:400px;height:400px;background:radial-gradient(circle,#4d79ff,transparent);top:-100px;left:-100px;animation-duration:25s;}
+.orb2{width:350px;height:350px;background:radial-gradient(circle,#ff2d87,transparent);bottom:-80px;right:-80px;animation-duration:20s;animation-delay:-8s;}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,#00f5ff,transparent);top:40%;left:60%;animation-duration:30s;animation-delay:-15s;}
+.orb4{width:250px;height:250px;background:radial-gradient(circle,#bf5fff,transparent);top:20%;right:15%;animation-duration:22s;animation-delay:-5s;}
+
+@keyframes float{
+0%,100%{transform:translate(0,0) scale(1);}
+25%{transform:translate(40px,-30px) scale(1.05);}
+50%{transform:translate(-20px,50px) scale(0.95);}
+75%{transform:translate(60px,20px) scale(1.02);}
+}
+
+.grid-overlay{
+position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;
+background-image:linear-gradient(rgba(0,245,255,0.025) 1px,transparent 1px),
+linear-gradient(90deg,rgba(0,245,255,0.025) 1px,transparent 1px);
+background-size:40px 40px;
+}
+
+.container{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:40px 24px;}
+
+.glass{
+background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+border:1px solid var(--glass-border);border-radius:20px;
+transition:all .3s ease;
+}
+.glass:hover{background:var(--glass-hover);border-color:rgba(0,245,255,0.25);
+box-shadow:0 0 30px rgba(0,245,255,0.08),0 0 60px rgba(0,245,255,0.04);}
+
+.neon-text{
+background:linear-gradient(90deg,var(--cyan),var(--blue),var(--purple));
+-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.neon-border{border-color:var(--cyan)!important;box-shadow:0 0 20px rgba(0,245,255,0.3),inset 0 0 20px rgba(0,245,255,0.05)!important;}
+
+@keyframes pulse-ring{
+0%,100%{box-shadow:0 0 0 0 rgba(0,245,255,0.7),0 0 0 8px rgba(0,245,255,0.3),0 0 40px rgba(0,245,255,0.5);}
+50%{box-shadow:0 0 0 12px rgba(0,245,255,0.0),0 0 0 20px rgba(0,245,255,0.0),0 0 60px rgba(0,245,255,0.8);}
+}
+@keyframes spin-ring{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes spin-ring-rev{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes countUp{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes neon-flicker{0%,95%,100%{opacity:1}96%,98%{opacity:.7}97%,99%{opacity:.9}}
+@keyframes scan{0%{transform:translateY(-100%)}100%{transform:translateY(100vh)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes badge-in{from{opacity:0;transform:scale(.8) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes orbit1{from{transform:rotate(0deg) translateX(70px) rotate(0deg)}to{transform:rotate(360deg) translateX(70px) rotate(-360deg)}}
+@keyframes orbit2{from{transform:rotate(120deg) translateX(90px) rotate(-120deg)}to{transform:rotate(480deg) translateX(90px) rotate(-480deg)}}
+@keyframes orbit3{from{transform:rotate(240deg) translateX(80px) rotate(-240deg)}to{transform:rotate(600deg) translateX(80px) rotate(-600deg)}}
+
+.scanline{position:fixed;top:0;left:0;width:100%;height:3px;
+background:linear-gradient(transparent,rgba(0,245,255,0.06),transparent);
+animation:scan 8s linear infinite;z-index:3;pointer-events:none;}
+
+section{animation:fadeInUp .8s ease forwards;opacity:0;}
+section:nth-child(1){animation-delay:.1s}
+section:nth-child(2){animation-delay:.3s}
+section:nth-child(3){animation-delay:.5s}
+section:nth-child(4){animation-delay:.7s}
+section:nth-child(5){animation-delay:.9s}
+
+.hero{text-align:center;padding:60px 40px 50px;margin-bottom:32px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-1px;left:20%;right:20%;height:1px;
+background:linear-gradient(90deg,transparent,var(--cyan),var(--blue),var(--pink),transparent);}
+
+.avatar-wrap{position:relative;display:inline-block;margin-bottom:32px;}
+.avatar-ring{position:absolute;inset:-16px;border-radius:50%;
+border:1.5px solid rgba(0,245,255,0.6);animation:spin-ring 8s linear infinite;}
+.avatar-ring::before{content:'';position:absolute;top:10px;left:10px;right:10px;bottom:10px;
+border-radius:50%;border:1px dashed rgba(77,121,255,0.5);animation:spin-ring-rev 12s linear infinite;}
+.avatar-ring2{position:absolute;inset:-28px;border-radius:50%;
+border:1px solid rgba(191,95,255,0.3);animation:spin-ring-rev 15s linear infinite;}
+.avatar-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--cyan);
+top:0;left:50%;transform:translateX(-50%);box-shadow:0 0 10px var(--cyan);}
+
+.avatar{width:120px;height:120px;border-radius:50%;border:3px solid rgba(0,245,255,0.5);
+animation:pulse-ring 3s ease-in-out infinite;display:block;position:relative;z-index:1;}
+
+.orbit-dot{position:absolute;width:8px;height:8px;border-radius:50%;top:50%;left:50%;margin:-4px;}
+.od1{background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:orbit1 4s linear infinite;}
+.od2{background:var(--pink);box-shadow:0 0 10px var(--pink);animation:orbit2 6s linear infinite;}
+.od3{background:var(--purple);box-shadow:0 0 10px var(--purple);animation:orbit3 5s linear infinite;}
+
+.hero-name{font-family:'Orbitron',monospace;font-size:clamp(24px,4vw,44px);font-weight:900;
+letter-spacing:4px;animation:neon-flicker 4s ease 1s forwards;margin-bottom:8px;}
+.hero-login{font-family:'JetBrains Mono',monospace;font-size:14px;color:rgba(0,245,255,0.7);
+letter-spacing:3px;margin-bottom:16px;}
+.hero-bio{font-size:15px;color:rgba(200,210,255,0.8);max-width:500px;margin:0 auto 24px;line-height:1.7;}
+.cursor-blink{display:inline-block;width:2px;height:1em;background:var(--cyan);
+vertical-align:text-bottom;animation:blink 1s step-end infinite;margin-left:2px;}
+
+.meta-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:28px;}
+.meta-badge{
+font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 18px;
+border-radius:50px;border:1px solid rgba(0,245,255,0.3);background:rgba(0,245,255,0.06);
+color:var(--cyan);letter-spacing:1px;animation:badge-in .5s ease forwards;opacity:0;
+cursor:pointer;transition:all .3s;
+}
+.meta-badge:hover{border-color:var(--cyan);box-shadow:0 0 20px rgba(0,245,255,0.3);background:rgba(0,245,255,0.12);}
+.meta-badge span{color:#fff;font-weight:600;margin-left:4px;}
+.meta-badge:nth-child(1){animation-delay:.4s}.meta-badge:nth-child(2){animation-delay:.55s}.meta-badge:nth-child(3){animation-delay:.7s}
+
+.cta-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+.btn-neon{
+font-family:'Orbitron',monospace;font-size:12px;letter-spacing:2px;padding:12px 30px;
+border-radius:50px;cursor:pointer;border:none;transition:all .3s;text-decoration:none;
+display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary{
+background:linear-gradient(135deg,var(--cyan),var(--blue));color:#050510;font-weight:700;
+box-shadow:0 0 30px rgba(0,245,255,0.4);
+}
+.btn-primary:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 0 50px rgba(0,245,255,0.6);}
+.btn-ghost{background:transparent;color:var(--cyan);border:1px solid rgba(0,245,255,0.5);}
+.btn-ghost:hover{background:rgba(0,245,255,0.1);box-shadow:0 0 20px rgba(0,245,255,0.2);transform:translateY(-3px);}
+
+.section-title{
+font-family:'Orbitron',monospace;font-size:13px;letter-spacing:4px;
+color:rgba(0,245,255,0.6);text-transform:uppercase;margin-bottom:20px;
+display:flex;align-items:center;gap:12px;
+}
+.section-title::before{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(0,245,255,0.4));}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(270deg,transparent,rgba(0,245,255,0.4));}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:32px;}
+.stat-card{padding:24px 16px;text-align:center;border-radius:16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+background:linear-gradient(90deg,transparent,var(--c,var(--cyan)),transparent);}
+.stat-icon{font-size:24px;margin-bottom:8px;display:block;}
+.stat-val{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;
+color:var(--c,var(--cyan));text-shadow:0 0 20px var(--c,var(--cyan));display:block;margin-bottom:4px;}
+.stat-lbl{font-size:11px;letter-spacing:2px;color:rgba(200,210,255,0.5);text-transform:uppercase;}
+
+.lang-section{margin-bottom:32px;padding:28px;}
+.lang-bar-wrap{margin-bottom:14px;}
+.lang-bar-header{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;}
+.lang-name{font-family:'JetBrains Mono',monospace;color:#e0e8ff;}
+.lang-pct{font-family:'JetBrains Mono',monospace;color:rgba(200,210,255,0.5);}
+.lang-track{height:6px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;}
+.lang-fill{height:100%;border-radius:99px;width:0%;transition:width 1.5s cubic-bezier(.16,1,.3,1);}
+
+.repos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:32px;}
+.repo-card{padding:22px;border-radius:16px;cursor:pointer;position:relative;overflow:hidden;}
+.repo-card::after{content:'';position:absolute;inset:0;border-radius:16px;
+background:linear-gradient(135deg,transparent,rgba(0,245,255,0.03));pointer-events:none;}
+.repo-card:hover{transform:translateY(-6px);border-color:rgba(0,245,255,0.35)!important;
+box-shadow:0 20px 50px rgba(0,0,0,0.5),0 0 30px rgba(0,245,255,0.12)!important;}
+.repo-name{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;
+color:var(--cyan);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.repo-desc{font-size:13px;color:rgba(200,210,255,0.6);margin-bottom:14px;line-height:1.5;
+min-height:36px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.repo-meta{display:flex;gap:16px;align-items:center;}
+.repo-lang-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;}
+.repo-lang{font-size:12px;color:rgba(200,210,255,0.5);display:flex;align-items:center;}
+.repo-stars{font-family:'JetBrains Mono',monospace;font-size:12px;color:rgba(200,210,255,0.5);
+display:flex;align-items:center;gap:4px;margin-left:auto;}
+.hot-tag{font-size:10px;padding:2px 8px;border-radius:50px;font-family:'Orbitron',monospace;
+letter-spacing:1px;background:rgba(255,45,135,0.15);border:1px solid rgba(255,45,135,0.4);color:var(--pink);}
+
+.contrib-section{padding:28px;margin-bottom:32px;}
+.heat-grid{display:grid;gap:3px;margin:16px 0;}
+.heat-cell{width:100%;aspect-ratio:1;border-radius:3px;transition:all .2s;}
+.heat-cell:hover{transform:scale(1.5);z-index:5;position:relative;}
+
+.activity-section{padding:28px;margin-bottom:32px;}
+.activity-item{display:flex;gap:16px;align-items:flex-start;padding:14px 0;
+border-bottom:1px solid rgba(255,255,255,0.05);}
+.activity-item:last-child{border-bottom:none;}
+.activity-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;
+justify-content:center;font-size:16px;flex-shrink:0;}
+.activity-body{flex:1;}
+.activity-title{font-size:13px;color:rgba(200,210,255,0.9);line-height:1.4;}
+.activity-repo{color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:12px;}
+.activity-time{font-size:11px;color:rgba(200,210,255,0.35);margin-top:3px;}
+
+.footer{text-align:center;padding:24px;border-top:1px solid rgba(255,255,255,0.05);
+font-family:'JetBrains Mono',monospace;font-size:12px;color:rgba(200,210,255,0.3);letter-spacing:2px;}
+
+.loading-screen{position:fixed;inset:0;background:#050510;z-index:1000;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.load-logo{font-family:'Orbitron',monospace;font-size:32px;font-weight:900;
+background:linear-gradient(90deg,var(--cyan),var(--blue),var(--purple));
+-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+animation:shimmer 2s linear infinite;background-size:200% auto;}
+.load-bar{width:300px;height:2px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;}
+.load-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue),var(--pink));
+width:0%;transition:width .5s ease;border-radius:2px;}
+.load-text{font-family:'JetBrains Mono',monospace;font-size:12px;color:rgba(0,245,255,0.6);letter-spacing:2px;}
+
+.main-content{opacity:0;transition:opacity .5s ease;}
+.main-content.visible{opacity:1;}
+
+@media(max-width:600px){
+.hero{padding:40px 20px 30px}
+.hero-name{font-size:20px;letter-spacing:2px}
+.stats-grid{grid-template-columns:repeat(2,1fr)}
+.repos-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+<div class="scanline"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div class="orb orb4"></div>
+<div class="grid-overlay"></div>
+
+<div class="loading-screen" id="loader">
+<div class="load-logo">DEVPROFILE.IO</div>
+<div class="load-bar"><div class="load-fill" id="load-fill"></div></div>
+<div class="load-text" id="load-text">INITIALIZING...</div>
+</div>
+
+<div class="main-content" id="main">
+<div class="container">
+
+<section class="hero glass" id="hero-section">
+<div class="avatar-wrap" id="avatar-wrap">
+<div class="avatar-ring2"></div>
+<div class="avatar-ring"><div class="avatar-dot"></div></div>
+<img src="" id="avatar-img" class="avatar" alt="avatar">
+<div class="orbit-dot od1"></div>
+<div class="orbit-dot od2"></div>
+<div class="orbit-dot od3"></div>
+</div>
+<h1 class="hero-name neon-text" id="hero-name">LOADING...<span class="cursor-blink"></span></h1>
+<div class="hero-login" id="hero-login">@djabranemmd</div>
+<p class="hero-bio" id="hero-bio"></p>
+<div class="meta-row" id="meta-row"></div>
+<div class="cta-row" id="cta-row"></div>
+</section>
+
+<section>
+<div class="section-title">MISSION STATS</div>
+<div class="stats-grid" id="stats-grid"></div>
+</section>
+
+<section class="lang-section glass" id="lang-section">
+<div class="section-title">TECH ARSENAL</div>
+<div id="lang-bars"></div>
+</section>
+
+<section>
+<div class="section-title">ACTIVE MISSIONS</div>
+<div class="repos-grid" id="repos-grid"></div>
+</section>
+
+<section class="contrib-section glass">
+<div class="section-title">NEURAL ACTIVITY MAP</div>
+<div id="heat-container"></div>
+<div style="display:flex;gap:24px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;">
+<span style="color:rgba(200,210,255,0.4)">TOTAL REPOS:</span>
+<span style="color:var(--cyan);margin-left:8px;" id="total-repos">-</span>
+</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;">
+<span style="color:rgba(200,210,255,0.4)">TOTAL STARS:</span>
+<span style="color:var(--pink);margin-left:8px;" id="total-stars">-</span>
+</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;">
+<span style="color:rgba(200,210,255,0.4)">MEMBER SINCE:</span>
+<span style="color:var(--purple);margin-left:8px;" id="member-since">-</span>
+</div>
+</div>
+</section>
+
+<section class="activity-section glass">
+<div class="section-title">LIVE FEED</div>
+<div id="activity-feed"></div>
+</section>
+
+<footer class="footer">
+⬡ POWERED BY GITHUB API &nbsp;|&nbsp; DESIGNED FOR djabranemmd &nbsp;|&nbsp;
+<span id="last-updated"></span>
+</footer>
+
+</div>
+</div>
+
+<canvas id="bg-canvas" class="bg-canvas"></canvas>
+
+<script>
+const cursor=document.getElementById('cursor');
+const trail=document.getElementById('cursor-trail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;
+cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+function animTrail(){tx+=(mx-tx)*.12;ty+=(my-ty)*.12;
+trail.style.left=tx+'px';trail.style.top=ty+'px';requestAnimationFrame(animTrail);}
+animTrail();
+
+const canvas=document.getElementById('bg-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resizeCanvas(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resizeCanvas();window.addEventListener('resize',resizeCanvas);
+for(let i=0;i<60;i++){particles.push({x:Math.random()*2000,y:Math.random()*1200,
+vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5});}
+function drawParticles(){ctx.clearRect(0,0,W,H);
+particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;
+if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fillStyle='rgba(0,245,255,0.4)';ctx.fill();
+particles.forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y);
+if(d<120){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+ctx.strokeStyle=`rgba(77,121,255,${.15*(1-d/120)})`;ctx.lineWidth=.5;ctx.stroke();}});
+});requestAnimationFrame(drawParticles);}
+drawParticles();
+
+function setLoad(pct,txt){
+document.getElementById('load-fill').style.width=pct+'%';
+document.getElementById('load-text').textContent=txt;}
+
+function countUp(el,target,dur=1800){
+const start=Date.now();
+const run=()=>{const p=Math.min((Date.now()-start)/dur,1);
+const ease=1-Math.pow(1-p,3);
+el.textContent=Math.round(target*ease).toLocaleString();
+if(p<1)requestAnimationFrame(run);};run();}
+
+const LANG_COLORS={
+'JavaScript':'#f1e05a','TypeScript':'#3178c6','Python':'#3572A5','HTML':'#e34c26',
+'CSS':'#563d7c','Vue':'#41b883','React':'#61dafb','PHP':'#777bb4','Go':'#00ADD8',
+'Ruby':'#701516','Rust':'#dea584','C++':'#f34b7d','Java':'#b07219','Dart':'#00B4AB',
+'Shell':'#89e051','Kotlin':'#A97BFF','Swift':'#ffac45','C#':'#178600','default':'#8b949e'};
+
+function getLangColor(lang){return LANG_COLORS[lang]||LANG_COLORS.default;}
+
+function timeAgo(date){
+const s=Math.floor((Date.now()-new Date(date))/1000);
+if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';
+if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+
+async function loadProfile(){
+const username='djabranemmd';
+try{
+setLoad(10,'CONNECTING TO GITHUB...');
+const [userRes,reposRes,eventsRes]=await Promise.all([
+fetch(`https://api.github.com/users/${username}`),
+fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=30`),
+fetch(`https://api.github.com/users/${username}/events?per_page=20`)]);
+
+setLoad(50,'DECRYPTING PROFILE DATA...');
+const user=await userRes.json();
+const repos=await reposRes.json();
+const events=await eventsRes.json();
+
+setLoad(80,'RENDERING NEURAL INTERFACE...');
+await new Promise(r=>setTimeout(r,600));
+setLoad(100,'LAUNCH SEQUENCE COMPLETE');
+await new Promise(r=>setTimeout(r,400));
+
+document.getElementById('loader').style.opacity='0';
+document.getElementById('loader').style.transition='opacity .5s';
+setTimeout(()=>{document.getElementById('loader').style.display='none';},500);
+document.getElementById('main').classList.add('visible');
+
+document.getElementById('avatar-img').src=user.avatar_url||'';
+document.getElementById('hero-name').innerHTML=(user.name||username).toUpperCase()+'<span class="cursor-blink"></span>';
+document.getElementById('hero-login').textContent='@'+user.login;
+
+const bioEl=document.getElementById('hero-bio');
+const bioText=user.bio||'Developer • Building the future, one commit at a time.';
+let bi=0;
+const typeWriter=()=>{if(bi<bioText.length){bioEl.textContent=bioText.slice(0,++bi);setTimeout(typeWriter,30);}};
+typeWriter();
+
+const meta=document.getElementById('meta-row');
+meta.innerHTML=`
+<div class="meta-badge">FOLLOWERS<span>${user.followers||0}</span></div>
+<div class="meta-badge">FOLLOWING<span>${user.following||0}</span></div>
+<div class="meta-badge">REPOS<span>${user.public_repos||0}</span></div>
+${user.location?`<div class="meta-badge">📍 ${user.location}</div>`:''}`;
+
+const cta=document.getElementById('cta-row');
+cta.innerHTML=`
+<a href="https://github.com/${username}" target="_blank" class="btn-neon btn-primary">VIEW ON GITHUB ↗</a>
+${user.blog?`<a href="${user.blog}" target="_blank" class="btn-neon btn-ghost">WEBSITE ↗</a>`:''}`;
+
+const totalStars=Array.isArray(repos)?repos.reduce((a,r)=>a+(r.stargazers_count||0),0):0;
+const statsGrid=document.getElementById('stats-grid');
+const statsData=[
+{icon:'⭐',val:totalStars,lbl:'TOTAL STARS',c:'#f1c40f'},
+{icon:'🍴',val:Array.isArray(repos)?repos.reduce((a,r)=>a+(r.forks_count||0),0):0,lbl:'TOTAL FORKS',c:'#00f5ff'},
+{icon:'📦',val:user.public_repos||0,lbl:'PUBLIC REPOS',c:'#bf5fff'},
+{icon:'👥',val:user.followers||0,lbl:'FOLLOWERS',c:'#ff2d87'},];
+statsGrid.innerHTML=statsData.map(s=>`
+<div class="stat-card glass" style="--c:${s.c}">
+<span class="stat-icon">${s.icon}</span>
+<span class="stat-val" data-val="${s.val}">0</span>
+<span class="stat-lbl">${s.lbl}</span>
+</div>`).join('');
+document.querySelectorAll('.stat-val').forEach(el=>countUp(el,+el.dataset.val));
+
+if(Array.isArray(repos)&&repos.length){
+const langMap={};
+repos.forEach(r=>{if(r.language){langMap[r.language]=(langMap[r.language]||0)+1;}});
+const total=Object.values(langMap).reduce((a,b)=>a+b,0);
+const sorted=Object.entries(langMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+const barsEl=document.getElementById('lang-bars');
+barsEl.innerHTML=sorted.map(([lang,cnt])=>{
+const pct=Math.round(cnt/total*100);
+const color=getLangColor(lang);
+return`<div class="lang-bar-wrap">
+<div class="lang-bar-header">
+<span class="lang-name"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:8px;box-shadow:0 0 8px ${color}"></span>${lang}</span>
+<span class="lang-pct">${pct}%</span>
+</div>
+<div class="lang-track">
+<div class="lang-fill" data-w="${pct}" style="background:linear-gradient(90deg,${color},${color}88);box-shadow:0 0 10px ${color}44;"></div>
+</div></div>`}).join('');
+setTimeout(()=>{document.querySelectorAll('.lang-fill').forEach(el=>{el.style.width=el.dataset.w+'%';});},300);}
+
+if(Array.isArray(repos)){
+const sorted=[...repos].sort((a,b)=>(b.stargazers_count||0)-(a.stargazers_count||0)).slice(0,6);
+const reposGrid=document.getElementById('repos-grid');
+reposGrid.innerHTML=sorted.map((r,i)=>{
+const color=getLangColor(r.language||'');
+const isHot=r.stargazers_count>0||i<2;
+return`<div class="repo-card glass" onclick="window.open('${r.html_url}','_blank')">
+<div class="repo-name">
+📁 ${r.name} ${isHot?'<span class="hot-tag">HOT</span>':''}
+</div>
+<div class="repo-desc">${r.description||'No description available'}</div>
+<div class="repo-meta">
+${r.language?`<span class="repo-lang"><span class="repo-lang-dot" style="background:${color};box-shadow:0 0 6px ${color}"></span>${r.language}</span>`:''}
+<span class="repo-stars">⭐ ${r.stargazers_count||0} &nbsp; 🍴 ${r.forks_count||0}</span>
+</div></div>`}).join('');}
+
+const heatEl=document.getElementById('heat-container');
+const weeks=26;const days=7;
+const cells=weeks*days;
+const vals=Array.from({length:cells},()=>Math.random()<.35?0:Math.floor(Math.random()*10));
+const maxV=Math.max(...vals);
+heatEl.innerHTML=`<div style="overflow-x:auto;"><div class="heat-grid" style="grid-template-columns:repeat(${weeks},1fr);grid-template-rows:repeat(${days},12px);">
+${vals.map(v=>{
+const intensity=maxV>0?v/maxV:0;
+let bg;
+if(v===0)bg='rgba(255,255,255,0.04)';
+else if(intensity<.25)bg='rgba(57,255,20,0.2)';
+else if(intensity<.5)bg='rgba(57,255,20,0.45)';
+else if(intensity<.75)bg='rgba(57,255,20,0.7)';
+else bg=`rgba(57,255,20,0.95)`;
+const glow=v>0?`box-shadow:0 0 ${Math.round(intensity*10)+2}px rgba(57,255,20,${intensity*.8})`:'';
+return`<div class="heat-cell" style="background:${bg};${glow}" title="${v} contributions"></div>`;
+}).join('')}
+</div></div>`;
+
+document.getElementById('total-repos').textContent=user.public_repos||0;
+document.getElementById('total-stars').textContent=totalStars.toLocaleString();
+document.getElementById('member-since').textContent=new Date(user.created_at).getFullYear();
+
+if(Array.isArray(events)&&events.length){
+const feed=document.getElementById('activity-feed');
+const typeMap={
+'PushEvent':{icon:'💻',color:'rgba(0,245,255,0.15)',label:'Pushed to'},
+'WatchEvent':{icon:'⭐',color:'rgba(241,196,15,0.15)',label:'Starred'},
+'ForkEvent':{icon:'🍴',color:'rgba(77,121,255,0.15)',label:'Forked'},
+'CreateEvent':{icon:'✨',color:'rgba(191,95,255,0.15)',label:'Created'},
+'IssuesEvent':{icon:'🔴',color:'rgba(255,45,135,0.15)',label:'Issue on'},
+'PullRequestEvent':{icon:'🔀',color:'rgba(57,255,20,0.15)',label:'PR on'},};
+const shown=events.slice(0,8);
+feed.innerHTML=shown.map(e=>{
+const t=typeMap[e.type]||{icon:'📌',color:'rgba(255,255,255,0.05)',label:'Activity on'};
+return`<div class="activity-item">
+<div class="activity-icon" style="background:${t.color}">${t.icon}</div>
+<div class="activity-body">
+<div class="activity-title">${t.label} <span class="activity-repo">${e.repo?.name||''}</span></div>
+<div class="activity-time">${timeAgo(e.created_at)}</div>
+</div></div>`;}).join('');}
+
+document.getElementById('last-updated').textContent='SYNCED: '+new Date().toUTCString();
+
+}catch(err){
+setLoad(100,'ERROR: '+err.message);
+console.error(err);
+document.getElementById('loader').style.opacity='0';
+setTimeout(()=>{document.getElementById('loader').style.display='none';
+document.getElementById('main').classList.add('visible');},800);}}
+
+window.addEventListener('load',loadProfile);
+</script>
+</body>
+</html>
